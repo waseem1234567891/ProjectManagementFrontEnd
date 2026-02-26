@@ -1,0 +1,9 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: projectmanagement-frontend
+    ports:
+      - "3000:80"   # Host port 3000 → container port 80
+    restart: unless-stopped

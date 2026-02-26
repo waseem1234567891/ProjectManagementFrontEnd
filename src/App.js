@@ -7,24 +7,36 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
 import AdminPanel from "./pages/AdminPanel";
 import Unauthorized from "./pages/Unauthorized";
+import Profile from "./pages/Profile";
+import Layout from "./components/Layout";
+import ResetPassword from "./pages/ResetPassword";
+import WorkspacePage from "./pages/workspace/WorkspacePage"; // ✅ import workspace page
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* Public routes */}
           <Route path="/" element={<Home />} />
-          
+          <Route path="/reset-password" element={<ResetPassword />} />
 
-           <Route
-            path="/dashboard"
+          {/* Protected Layout (menu stays visible) */}
+          <Route
             element={
               <ProtectedRoute>
-                <Dashboard />
+                <Layout />
               </ProtectedRoute>
             }
-          />
-           {/* AdminPanel: only accessible by ADMIN */}
+          >
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/profile" element={<Profile />} />
+
+            {/* Workspace Page */}
+            <Route path="/workspace/:id" element={<WorkspacePage />} />
+          </Route>
+
+          {/* Admin Route */}
           <Route
             path="/admin"
             element={
