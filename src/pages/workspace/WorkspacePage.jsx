@@ -1,13 +1,27 @@
 import { useState } from "react";
-import TeamManagedWorkspace from "./TeamManagedWorkspace";
-import CompanyManagedWorkspace from "./CompanyManagedWorkspace";
-import KanbanWorkspace from "./KanbanWorkspace";
+import WorkspaceHeader from "./WorkspaceHeader";
+import useWorkspaceMembers from "../../hooks/useWorkspaceMembers";
 import SummaryTab from "./SummaryTab";
 import BacklogTab from "./BacklogTab";
+import ActiveSprintTab from "./ActiveSprintTab";
+import IssueList from "./IssueList";
+import { useAuth } from "../../context/AuthContext";
+import TimelineTab from "./TimelineTab";
 
-export default function WorkspacePage({ workspace }) {
+
+
+export default function WorkspacePage({
+  workspace,
+  onInvite,
+}) {
+  
   const [activeTab, setActiveTab] = useState("Summary");
-
+  const { members } = useWorkspaceMembers(workspace?.id);
+  const { user } = useAuth();
+  const currentMember = members?.find(
+  (m) => m.userId === user.userId
+   );
+   const isAdmin = currentMember?.role === "ADMIN";
   if (!workspace) return <p>Loading workspace...</p>;
 
   const tabs = [
@@ -23,11 +37,17 @@ export default function WorkspacePage({ workspace }) {
 
   return (
     <div>
+
       {/* Workspace Header */}
-      <div className="mb-4">
-        <h1 className="text-2xl font-bold">{workspace.name}</h1>
-        <p className="text-gray-600">{workspace.description}</p>
-      </div>
+      <WorkspaceHeader
+        workspace={workspace}
+        members={members}
+        onInvite={onInvite}
+        canInvite={isAdmin}
+        onSettings={() =>
+          console.log("Open workspace settings")
+        }
+      />
 
       {/* Tabs */}
       <div className="flex border-b border-gray-200 mb-4">
@@ -48,14 +68,44 @@ export default function WorkspacePage({ workspace }) {
 
       {/* Tab Content */}
       <div className="mt-4">
-        {activeTab === "Summary" && <SummaryTab workspace={workspace} />}
-        {activeTab === "Timeline" && <p>Timeline content here...</p>}
-        {activeTab === "Backlog" && <BacklogTab/>}
-        {activeTab === "Active Sprint" && <p>Active Sprint content here...</p>}
-        {activeTab === "Calendar" && <p>Calendar content here...</p>}
-        {activeTab === "Report" && <p>Report content here...</p>}
-        {activeTab === "List" && <p>List content here...</p>}
-        {activeTab === "Forms" && <p>Forms content here...</p>}
+
+        {activeTab === "Summary" && (
+          <SummaryTab workspace={workspace} />
+        )}
+
+        {activeTab === "Timeline" && (
+          <TimelineTab workspaceId={workspace.id} />
+        )}
+
+        {activeTab === "Backlog" && (
+          <BacklogTab
+            workspaceId={workspace.id}
+            onSprintStarted={() =>
+              setActiveTab("Active Sprint")
+            }
+          />
+        )}
+
+        {activeTab === "Active Sprint" && (
+          <ActiveSprintTab workspaceId={workspace.id} />
+        )}
+
+        {activeTab === "Calendar" && (
+          <p>Calendar content here...</p>
+        )}
+
+        {activeTab === "Report" && (
+          <p>Report content here...</p>
+        )}
+
+        {activeTab === "List" && (
+        <IssueList workspaceId={workspace.id} />
+         )}
+
+        {activeTab === "Forms" && (
+          <p>Forms content here...</p>
+        )}
+
       </div>
     </div>
   );

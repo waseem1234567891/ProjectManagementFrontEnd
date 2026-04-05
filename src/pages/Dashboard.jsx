@@ -1,80 +1,66 @@
-import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useState } from "react";
+
+import useWorkspaces  from "../hooks/useWorkspaces.js";
+
+import WorkspaceSidebar from "../components/WorkspaceSidebar";
 import CreateWorkspaceModal from "../components/models/CreateWorkspaceModal";
-import WorkspaceService from "../services/WorkspaceService";
+import InviteMemberModal from "../components/models/InviteMemberModal";
+
 import WorkspacePage from "../pages/workspace/WorkspacePage";
-import { useNavigate } from "react-router-dom";
 
 export default function Dashboard() {
-  const { token } = useAuth();
+  const {
+    workspaces,
+    selectedWorkspace,
+    setSelectedWorkspace,
+    loading,
+  } = useWorkspaces();
+
   const [open, setOpen] = useState(false);
-  const [workspaces, setWorkspaces] = useState([]);
-  const [selectedWorkspace, setSelectedWorkspace] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!token) return;
-
-    WorkspaceService.getMyWorkspaces(token)
-      .then((wsList) => {
-        setWorkspaces(wsList);
-        // Optionally select the first workspace by default
-        if (wsList.length > 0) setSelectedWorkspace(wsList[0]);
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, [token]);
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   return (
-    <div className="flex h-full min-h-screen">
-      {/* Left Sidebar */}
-      <aside className="w-64 bg-white shadow p-4 flex flex-col">
-        <h2 className="text-xl font-bold mb-4">Your Workspaces</h2>
+    <div className="flex h-screen">
 
-        <div className="flex-1 overflow-y-auto">
-          {workspaces.map((ws) => (
-            <div
-              key={ws.id}
-              className={`mb-2 p-2 rounded cursor-pointer ${
-                selectedWorkspace?.id === ws.id ? "bg-blue-100" : "hover:bg-blue-50"
-              }`}
-              onClick={() => setSelectedWorkspace(ws)}
-            >
-              {ws.name}
-              {ws.type && (
-                <span className="ml-2 text-xs text-gray-500">
-                  {ws.type.replace("_", " ")}
-                </span>
-              )}
-            </div>
-          ))}
+      <WorkspaceSidebar
+        workspaces={workspaces}
+        selectedWorkspace={selectedWorkspace}
+        onSelectWorkspace={setSelectedWorkspace}
+        onCreateWorkspace={() => setOpen(true)}
+        loading={loading}
+      />
 
-          {workspaces.length === 0 && !loading && (
-            <p className="text-gray-500 text-sm">No workspaces yet</p>
-          )}
-        </div>
+      <main className="flex-1 p-6 bg-gray-50 overflow-y-auto">
 
-        <button
-          onClick={() => setOpen(true)}
-          className="mt-4 bg-blue-600 text-white px-4 py-2 rounded-md shadow hover:bg-blue-700 transition w-full"
-        >
-          Create Workspace
-        </button>
-      </aside>
+        {loading && <p>Loading workspaces...</p>}
 
-      {/* Main Content */}
-      <div className="flex-1 p-6 overflow-y-auto bg-gray-50">
-        {loading ? (
-          <p>Loading workspaces...</p>
-        ) : selectedWorkspace ? (
-          <WorkspacePage workspace={selectedWorkspace} />
-        ) : (
-          <p className="text-gray-600">Select a workspace from the left menu</p>
+        {!loading && selectedWorkspace && (
+          <WorkspacePage
+            key={selectedWorkspace.id}
+            workspace={selectedWorkspace}
+            onInvite={() => setInviteOpen(true)}
+          />
         )}
-      </div>
 
-      {open && <CreateWorkspaceModal onClose={() => setOpen(false)} />}
+        {!loading && !selectedWorkspace && (
+          <p className="text-gray-600">
+            Select a workspace from the left menu
+          </p>
+        )}
+
+      </main>
+
+      {open && (
+        <CreateWorkspaceModal onClose={() => setOpen(false)} />
+      )}
+
+      {inviteOpen && selectedWorkspace && (
+        <InviteMemberModal
+          workspaceId={selectedWorkspace.id}
+          onClose={() => setInviteOpen(false)}
+        />
+      )}
+
     </div>
   );
 }

@@ -11,10 +11,13 @@ import Profile from "./pages/Profile";
 import Layout from "./components/Layout";
 import ResetPassword from "./pages/ResetPassword";
 import WorkspacePage from "./pages/workspace/WorkspacePage"; // ✅ import workspace page
+import SprintBoard from "./pages/workspace/SprintBoard";
+import { RefreshProvider } from './context/RefreshContext';
 
 function App() {
   return (
     <AuthProvider>
+      <RefreshProvider>
       <BrowserRouter>
         <Routes>
           {/* Public routes */}
@@ -47,8 +50,13 @@ function App() {
           />
 
           <Route path="/unauthorized" element={<Unauthorized />} />
+          <Route
+  path="/workspace/:workspaceId/sprint/:sprintId"
+  element={<SprintBoard />}
+/>
         </Routes>
       </BrowserRouter>
+      </RefreshProvider>
     </AuthProvider>
   );
 }
