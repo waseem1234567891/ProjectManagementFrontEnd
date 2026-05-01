@@ -1,8 +1,8 @@
-import { useEffect, useState, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import IssueService from "../services/IssueService";
 
 export default function useWorkspaceIssues(workspaceId) {
-  const [issues, setIssues] = useState([]);
+  const [allIssues, setAllIssues] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -13,7 +13,7 @@ export default function useWorkspaceIssues(workspaceId) {
     try {
       setLoading(true);
       const data = await IssueService.getAllIssuesOfWorkspace(workspaceId);
-      setIssues(data);
+      setAllIssues((data || []).filter(i => i && i.id));
       setError(null);
     } catch (err) {
       console.error("Fetch issues error:", err);
@@ -30,31 +30,22 @@ export default function useWorkspaceIssues(workspaceId) {
   // ================= UPDATE ISSUE =================
   const updateIssue = async (issueId, updates) => {
     try {
-      // ⚡ Optimistic update
-      setIssues((prev) =>
-        prev.map((issue) =>
-          issue.id === issueId ? { ...issue, ...updates } : issue
-        )
+      // Optimistic update
+      setAllIssues(prev =>
+        prev.map(issue => (issue.id === issueId ? { ...issue, ...updates } : issue))
       );
-
       await IssueService.updateIssue(workspaceId, issueId, updates);
-
     } catch (err) {
       console.error("Update failed, reverting...", err);
-      fetchIssues(); // fallback (re-sync)
+      fetchIssues(); // fallback
     }
   };
 
   // ================= DELETE ISSUE =================
   const deleteIssue = async (issueId) => {
     try {
-      // optimistic remove
-      setIssues((prev) =>
-        prev.filter((issue) => issue.id !== issueId)
-      );
-
+      setAllIssues(prev => prev.filter(issue => issue.id !== issueId));
       await IssueService.deleteIssue(workspaceId, issueId);
-
     } catch (err) {
       console.error("Delete failed, reverting...", err);
       fetchIssues();
@@ -64,26 +55,52 @@ export default function useWorkspaceIssues(workspaceId) {
   // ================= CREATE ISSUE =================
   const createIssue = async (issueData) => {
     try {
-      const newIssue = await IssueService.createIssue(
-        workspaceId,
-        issueData
-      );
-
-      setIssues((prev) => [newIssue, ...prev]);
-
+      const newIssue = await IssueService.createIssue(workspaceId, issueData);
+      setAllIssues(prev => [newIssue, ...prev]);
     } catch (err) {
       console.error("Create issue error:", err);
       throw err;
     }
   };
 
+  // ================= FILTERED VIEWS =================
+  const getIssuesBySprint = useCallback(
+    (sprintId) => allIssues.filter(issue => issue.sprintId === sprintId),
+    [allIssues]
+  );
+
+ const getBacklogIssues = useCallback(
+  () => allIssues.filter(issue => !issue.sprintId),
+  [allIssues]
+);
+
+const moveToBacklog = async (issueId) => {
+  try {
+    // optimistic update
+    setAllIssues((prev) =>
+      prev.map((issue) =>
+        issue.id === issueId
+          ? { ...issue, sprintId: null }
+          : issue
+      )
+    );
+
+    await IssueService.moveToBacklog(workspaceId, issueId);
+  } catch (err) {
+    console.error("Move to backlog failed:", err);
+    fetchIssues(); // rollback
+  }
+};
   return {
-    issues,
+    allIssues,
     loading,
     error,
     fetchIssues,
     updateIssue,
     deleteIssue,
     createIssue,
+    getIssuesBySprint,
+    getBacklogIssues,
+    moveToBacklog,
   };
 }

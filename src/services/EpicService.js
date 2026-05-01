@@ -1,57 +1,49 @@
-import axios from "axios";
-
-// Axios instance
-const api = axios.create({
-  baseURL: "http://localhost:8585",
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
-// Attach JWT automatically
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("token");
-
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+import api from "../services/Api";
 
 class EpicService {
-  
 
-  // CREATE EPIC
-  static async createEpic(workspaceId, data,token) {
-    const res = await api.post(
-      `/workspace/${workspaceId}/epics`,
-      data
-    );
-    return res.data;
+  // ================= CREATE EPIC =================
+  static async createEpic(workspaceId, data) {
+    try {
+      const res = await api.post(
+        `/workspace/${workspaceId}/epics`,
+        data
+      );
+      return res.data;
+    } catch (error) {
+      console.error("Create epic error:", error);
+      throw error.response?.data || error;
+    }
   }
 
-  // GET EPICS
+  // ================= GET EPICS =================
   static async getEpics(workspaceId) {
-    const res = await api.get(
-      `/workspace/${workspaceId}/epics`
-    );
-    return res.data;
+    try {
+      const res = await api.get(
+        `/workspace/${workspaceId}/epics`
+      );
+      return res.data;
+    } catch (error) {
+      console.error("Get epics error:", error);
+      throw error.response?.data || error;
+    }
   }
 
-  // ASSIGN ISSUE TO EPIC
+  // ================= ASSIGN ISSUE TO EPIC =================
   static async assignEpic(workspaceId, issueId, epicId) {
-    const res = await api.patch(
-      `/workspace/${workspaceId}/issues/${issueId}/epic`,
-      null,
-      {
-        params: { epicId }
-      }
-    );
-    return res.data;
+    try {
+      const res = await api.patch(
+        `/workspace/${workspaceId}/issues/${issueId}/epic`,
+        null,
+        {
+          params: { epicId }
+        }
+      );
+      return res.data;
+    } catch (error) {
+      console.error("Assign epic error:", error);
+      throw error.response?.data || error;
+    }
   }
 
 }

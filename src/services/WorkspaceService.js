@@ -1,85 +1,64 @@
-import axios from "axios";
-
-// Base URL for workspace endpoints
-const API_BASE_URL_WORKSPACE = "http://localhost:8585";
+import api from "../services/Api";
 
 class WorkspaceService {
-  // Create a new workspace
-  // Create a new workspace
-  static async createWorkspace(workspaceData, token) {
+
+  // ================= CREATE WORKSPACE =================
+  static async createWorkspace(workspaceData) {
     try {
-      const response = await axios.post(
-        `${API_BASE_URL_WORKSPACE}/user/create-workspace`,
-        workspaceData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
+      const response = await api.post(
+        `/user/create-workspace`,
+        workspaceData
       );
       return response.data;
     } catch (error) {
       console.error("Failed to create workspace:", error);
-      throw error.response ? error.response.data : error;
+      throw error.response?.data || error;
     }
   }
 
-  // Get all workspaces for the current user
-  static async getMyWorkspaces(token) {
+  // ================= GET MY WORKSPACES =================
+  static async getMyWorkspaces() {
     try {
-      const response = await axios.get(`http://localhost:8585/workspace/my`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await api.get(`/workspace/my`);
       return response.data;
     } catch (error) {
       console.error("Failed to fetch workspaces:", error);
-      throw error.response ? error.response.data : error;
+      throw error.response?.data || error;
     }
   }
 
-  // Get workspace by ID
-  static async getWorkspaceById(workspaceId, token) {
+  // ================= GET WORKSPACE BY ID =================
+  static async getWorkspaceById(workspaceId) {
     try {
-      const response = await axios.get(`${API_BASE_URL_WORKSPACE}/user/workspace/${workspaceId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await api.get(
+        `/user/workspace/${workspaceId}`
+      );
       return response.data;
     } catch (error) {
       console.error("Failed to fetch workspace:", error);
-      throw error.response ? error.response.data : error;
+      throw error.response?.data || error;
     }
   }
 
-  // Invite a user to workspace
-  static async inviteUser(workspaceId, invitationData, token) {
+  // ================= INVITE USER =================
+  static async inviteUser(workspaceId, invitationData) {
     try {
-      const response = await axios.post(
-        `${API_BASE_URL_WORKSPACE}/workspace/${workspaceId}/invitaion`,
-        invitationData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
+      const response = await api.post(
+        `/workspace/${workspaceId}/invitaion`,
+        invitationData
       );
       return response.data;
     } catch (error) {
       console.error("Failed to invite user:", error);
-      throw error.response ? error.response.data : error;
+      throw error.response?.data || error;
     }
   }
 
-  // Accept workspace invitation
+  // ================= ACCEPT INVITATION =================
   static async acceptInvitation(token) {
     try {
-      const response = await axios.post(
-        `${API_BASE_URL_WORKSPACE}/user/accept`,
+      const response = await api.post(
+        `/user/accept`,
         null,
         {
           params: { token },
@@ -88,65 +67,49 @@ class WorkspaceService {
       return response.data;
     } catch (error) {
       console.error("Failed to accept invitation:", error);
-      throw error.response ? error.response.data : error;
+      throw error.response?.data || error;
     }
   }
 
-    // Get Members of workspace by id
-  static async getMembersOfWorkspace(workspaceId, token) {
+  // ================= GET MEMBERS =================
+  static async getMembersOfWorkspace(workspaceId) {
     try {
-      const response = await axios.get(`${API_BASE_URL_WORKSPACE}/workspace/${workspaceId}/members`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await api.get(
+        `/workspace/${workspaceId}/members`
+      );
       return response.data;
     } catch (error) {
-      console.error("Failed to fetch workspace:", error);
-      throw error.response ? error.response.data : error;
+      console.error("Failed to fetch workspace members:", error);
+      throw error.response?.data || error;
     }
   }
-  //delete a workspace
-static async deleteWorkspace(workspaceId, token) {
-  try {
-    const response = await axios.delete(
-      `${API_BASE_URL_WORKSPACE}/workspace/${workspaceId}`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
 
-    return response.data;
-  } catch (error) {
-    console.error("Failed to delete workspace:", error);
-    throw error.response ? error.response.data : error;
+  // ================= DELETE WORKSPACE =================
+  static async deleteWorkspace(workspaceId) {
+    try {
+      const response = await api.delete(
+        `/workspace/${workspaceId}`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Failed to delete workspace:", error);
+      throw error.response?.data || error;
+    }
   }
-}
 
-//update a workspace
-
-static async updateWorkspace(workspaceId, updatedData, token) {
-  try {
-    const response = await axios.put(
-      `${API_BASE_URL_WORKSPACE}/workspace/${workspaceId}`,
-      updatedData,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    return response.data;
-  } catch (error) {
-    console.error("Failed to update workspace:", error);
-    throw error.response ? error.response.data : error;
+  // ================= UPDATE WORKSPACE =================
+  static async updateWorkspace(workspaceId, updatedData) {
+    try {
+      const response = await api.put(
+        `/workspace/${workspaceId}`,
+        updatedData
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Failed to update workspace:", error);
+      throw error.response?.data || error;
+    }
   }
-}
-  
 }
 
 export default WorkspaceService;

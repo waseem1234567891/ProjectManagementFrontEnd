@@ -6,29 +6,72 @@ import IssueService from "../../services/IssueService";
 
 import IssueDetailsModal from "../../components/models/IssueDetailsModal";
 import StageColumn from "../../components/board/StageColumn";
-import WorkspaceHeader from "./WorkspaceHeader"
+import useWorkspaceIssues from "../../hooks/useWorkspaceIssues";
 
-// Moved outside component — constant, no need to recreate on every render
 const STAGES = ["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"];
 
 export default function ActiveSprintTab({ workspaceId }) {
-
   const [sprint, setSprint] = useState(null);
   const [issues, setIssues] = useState([]);
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState(null);
+
+  const {allIssues, getIssuesBySprint,updateIssue,deleteIssue } =
+    useWorkspaceIssues(workspaceId);
+    const handleDeleteIssue = async (issueId) => {
+  try {
+    await deleteIssue(issueId);
+
+    setIssues((prev) =>
+      (prev || []).filter((i) => i && i.id !== issueId)
+    );
+
+    if (selectedIssue?.id === issueId) {
+      setSelectedIssue(null);
+    }
+  } catch (err) {
+    console.error("Delete failed:", err);
+  }
+};
 
   useEffect(() => {
     if (!workspaceId) return;
     loadActiveSprint();
   }, [workspaceId]);
 
-  // Wrapped in useCallback to satisfy exhaustive-deps and allow safe reuse
+  useEffect(() => {
+    if (!sprint) return;
+
+    //const sprintIssues = getIssuesBySprint(sprint.id);
+    const sprintIssues = (allIssues || []).filter(
+  (i) => i && i.sprintId === sprint.id
+);
+ 
+
+    // ✅ HARD SANITIZATION (fixes your crash)
+    const safeIssues = (Array.isArray(sprintIssues) ? sprintIssues : [])
+      .filter((i) => i && typeof i === "object" && i.id);
+
+    setIssues(safeIssues);
+  }, [sprint, allIssues]);
+
+  useEffect(() => {
+    if (!errorMessage) return;
+
+    const timer = setTimeout(() => {
+      setErrorMessage(null);
+    }, 4000);
+
+    return () => clearTimeout(timer);
+  }, [errorMessage]);
+
   const loadActiveSprint = useCallback(async () => {
     try {
       setLoading(true);
 
-      const activeSprint = await SprintService.getActiveSprint(workspaceId);
+      const activeSprint =
+        await SprintService.getActiveSprint(workspaceId);
 
       if (!activeSprint) {
         setSprint(null);
@@ -37,14 +80,6 @@ export default function ActiveSprintTab({ workspaceId }) {
       }
 
       setSprint(activeSprint);
-
-      const sprintIssues = await IssueService.getIssuesBySprint(
-        workspaceId,
-        activeSprint.id
-      );
-
-      setIssues(sprintIssues);
-
     } catch (err) {
       console.error("Failed to load active sprint:", err);
     } finally {
@@ -52,43 +87,65 @@ export default function ActiveSprintTab({ workspaceId }) {
     }
   }, [workspaceId]);
 
-  // Handle Drag End — with optimistic update + rollback on failure
   const handleDragEnd = async (event) => {
-
     const { active, over } = event;
 
     if (!over) return;
 
-    const issueId = active.id;
+    const issueId = String(active.id);
     const newStatus = over.id;
 
-    const draggedIssue = issues.find(i => i.id === issueId);
+    const draggedIssue = issues.find(
+      (i) => i && i.id === issueId
+    );
 
     if (!draggedIssue) return;
     if (draggedIssue.status === newStatus) return;
 
-    // Snapshot state for rollback
     const previousIssues = issues;
 
-    // Optimistic update
-    setIssues(prev =>
-      prev.map(issue =>
-        issue.id === issueId
-          ? { ...issue, status: newStatus }
-          : issue
-      )
+    // ✅ SAFE OPTIMISTIC UPDATE
+    setIssues((prev) =>
+      (prev || [])
+        .filter((i) => i && i.id)
+        .map((issue) =>
+          issue.id === issueId
+            ? { ...issue, status: newStatus }
+            : issue
+        )
     );
 
+   
+
     try {
-      await IssueService.updateStatus(
-        workspaceId,
-        issueId,
-        newStatus
-      );
+      await updateIssue(issueId, { status: newStatus });
+
+      setErrorMessage(null);
     } catch (err) {
-      // Rollback to previous state if the API call fails
       setIssues(previousIssues);
-      console.error("Failed to update issue status — changes reverted:", err);
+
+      const message =
+        err?.response?.data?.message ||
+        "All subtasks must be DONE before completing this issue";
+
+      setErrorMessage(message);
+
+      console.error("Failed to update issue status:", err);
+    }
+  };
+
+  const handleCompleteSprint = async () => {
+    if (!sprint) return;
+
+    try {
+      await SprintService.completeSprint(
+        workspaceId,
+        sprint.id
+      );
+
+      await loadActiveSprint();
+    } catch (err) {
+      console.error("Failed to complete sprint:", err);
     }
   };
 
@@ -104,85 +161,91 @@ export default function ActiveSprintTab({ workspaceId }) {
     );
   }
 
-  // Group issues by stage
+  // ✅ FINAL SAFE GROUPING (no crash possible)
+  const safeIssues = (issues || []).filter(
+    (i) => i && typeof i === "object" && i.id
+  );
+
   const issuesByStage = STAGES.reduce((acc, stage) => {
-    acc[stage] = issues.filter(i => i.status === stage);
+    acc[stage] = safeIssues.filter(
+      (i) => i.status === stage
+    );
     return acc;
   }, {});
-    //Complete a Sprint
-  const handleCompleteSprint = async () => {
-
-    
-  
-     if (!sprint) return;
-
-  try {
-    await SprintService.completeSprint(workspaceId, sprint.id);
-
-
-    // reload state after completion
-    await loadActiveSprint();
-
-  } catch (err) {
-    console.error("Failed to complete sprint:", err);
-  }
-};
 
   return (
     <div className="space-y-6">
 
+      {/* ERROR */}
+      {errorMessage && (
+        <div className="bg-red-100 text-red-700 px-4 py-2 rounded border border-red-300">
+          {errorMessage}
+        </div>
+      )}
+
+      {/* HEADER */}
       <div className="bg-white border rounded-lg p-4 shadow-sm flex items-center justify-between flex-wrap gap-2">
 
-  {/* Left: Sprint Name & Dates */}
-  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-    <h2 className="text-xl font-semibold">{sprint.name}</h2>
-    <p className="text-sm text-gray-500">
-      {new Date(sprint.startDate).toLocaleDateString()} → {new Date(sprint.endDate).toLocaleDateString()}
-    </p>
-  </div>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <h2 className="text-xl font-semibold">
+            {sprint.name}
+          </h2>
+          <p className="text-sm text-gray-500">
+            {new Date(sprint.startDate).toLocaleDateString()} →{" "}
+            {new Date(sprint.endDate).toLocaleDateString()}
+          </p>
+        </div>
 
-  {/* Right: Complete Sprint Button */}
-  <button
-    onClick={handleCompleteSprint}
-    className="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700 transition"
-  >
-    Complete Sprint
-  </button>
+        <button
+          onClick={handleCompleteSprint}
+          className="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700 transition"
+        >
+          Complete Sprint
+        </button>
+      </div>
 
-</div>
-
-      {/* Sprint Board */}
+      {/* BOARD */}
       <DndContext onDragEnd={handleDragEnd}>
-
         <div className="flex gap-4 overflow-x-auto">
-
-          {STAGES.map(stage => (
+          {STAGES.map((stage) => (
             <StageColumn
               key={stage}
               stage={stage}
               issues={issuesByStage[stage]}
-              onIssueClick={(issue) => setSelectedIssue(issue)}
+              onIssueClick={(issue) => {
+                if (!issue?.id) return;
+                setSelectedIssue(issue);
+              }}
             />
           ))}
-
         </div>
-
       </DndContext>
 
-      {/* Issue Details Modal */}
+      {/* MODAL */}
       <IssueDetailsModal
-        issue={selectedIssue}
+        key={selectedIssue?.id}
+        
+        issue={selectedIssue || null}
         workspaceId={workspaceId}
         onClose={() => setSelectedIssue(null)}
         onUpdated={(updatedIssue) => {
-          setIssues(prev =>
-            prev.map(i =>
-              i.id === updatedIssue.id ? updatedIssue : i
-            )
+          if (!updatedIssue?.id) return;
+          setIssues((prev) =>
+            (prev || [])
+              .filter((i) => i && i.id)
+              .map((i) =>
+                i.id === updatedIssue.id
+                  ? updatedIssue
+                  : i
+              )
           );
         }}
+        onOpenIssue={(issue) => {
+          if (!issue?.id) return;
+          setSelectedIssue(issue);
+        }}
+        onDelete={handleDeleteIssue}
       />
-
     </div>
   );
 }

@@ -1,17 +1,13 @@
-import axios from "axios";
+import api from "../services/Api";
 
-const API_BASE = "http://localhost:8585/api/issues";
+const API_BASE = "/api/issues";
 
 const CommentService = {
 
   // 🔹 Get all comments for an issue
-  getComments: async (issueId, token) => {
+  getComments: async (issueId) => {
     try {
-      const res = await axios.get(`${API_BASE}/${issueId}/comments`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      const res = await api.get(`${API_BASE}/${issueId}/comments`);
       return res.data;
     } catch (err) {
       console.error("Error fetching comments:", err);
@@ -20,18 +16,13 @@ const CommentService = {
   },
 
   // 🔹 Add a new comment
-  addComment: async (issueId, authorId, content, token) => {
+  addComment: async (issueId, authorId, content) => {
     try {
-      const res = await axios.post(
+      const res = await api.post(
         `${API_BASE}/${issueId}/comments`,
         {
           authorId,
           content
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
         }
       );
       return res.data;
@@ -42,16 +33,11 @@ const CommentService = {
   },
 
   // 🔹 Update comment
-  updateComment: async (issueId,commentId, content, token) => {
+  updateComment: async (issueId, commentId, content) => {
     try {
-      const res = await axios.put(
-        `http://localhost:8585/api/issues/${issueId}/comments/${commentId}`,
-        { content },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
+      const res = await api.put(
+        `${API_BASE}/${issueId}/comments/${commentId}`,
+        { content }
       );
       return res.data;
     } catch (err) {
@@ -61,15 +47,10 @@ const CommentService = {
   },
 
   // 🔹 Delete comment
-  deleteComment: async (issueId,commentId, token) => {
+  deleteComment: async (issueId, commentId) => {
     try {
-      await axios.delete(
-        `http://localhost:8585/api/issues/${issueId}/comments/${commentId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
+      await api.delete(
+        `${API_BASE}/${issueId}/comments/${commentId}`
       );
     } catch (err) {
       console.error("Error deleting comment:", err);
@@ -77,67 +58,66 @@ const CommentService = {
     }
   },
 
- addCommentWithFiles: async (
-  issueId,
-  authorId,
-  content,
-  mentionedUserIds,
-  files,
-  token
-) => {
-  const formData = new FormData();
-
-  // ✅ Build DTO
-  const dto = {
+  // 🔥 Add comment with files (IMPORTANT PART)
+  addCommentWithFiles: async (
+    issueId,
+    authorId,
     content,
-    mentionedUserIds
-  };
+    mentionedUserIds,
+    files
+  ) => {
+    try {
+      const formData = new FormData();
 
-  // ✅ Send DTO as JSON
-  formData.append(
-    "dto",
-    new Blob([JSON.stringify(dto)], { type: "application/json" })
-  );
+      const dto = {
+        content,
+        mentionedUserIds
+      };
 
-  // ✅ Files
-  files.forEach((file) => {
-    formData.append("files", file);
-  });
+      formData.append(
+        "dto",
+        new Blob([JSON.stringify(dto)], { type: "application/json" })
+      );
 
-  const res = await axios.post(
-    `http://localhost:8585/api/issues/${issueId}/comments?authorId=${authorId}`,
-    formData,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`
-        // ❌ DO NOT set Content-Type manually
-      }
+      files.forEach((file) => {
+        formData.append("files", file);
+      });
+
+      const res = await api.post(
+        `${API_BASE}/${issueId}/comments?authorId=${authorId}`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data"
+          }
+        }
+      );
+
+      return res.data;
+
+    } catch (err) {
+      console.error("Error adding comment with files:", err);
+      throw err;
     }
-  );
+  },
 
-  return res.data;
-},
+  // 🔹 Download attachment
+  downloadAttachment: async (issueId, attachmentId) => {
+    try {
+      const res = await api.get(
+        `${API_BASE}/${issueId}/comments/attachments/${attachmentId}`,
+        {
+          responseType: "blob"
+        }
+      );
 
-// 🔹 Download attachment for a specific issue
-downloadAttachment: async (issueId, attachmentId, token) => {
-  try {
-    const res = await axios.get(
-      `http://localhost:8585/api/issues/${issueId}/comments/attachments/${attachmentId}`,
-      {
-        responseType: "blob", // important for files
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+      return window.URL.createObjectURL(res.data);
 
-    // Create a blob URL for frontend usage
-    return window.URL.createObjectURL(res.data);
-  } catch (err) {
-    console.error("Error downloading attachment:", err);
-    throw err;
+    } catch (err) {
+      console.error("Error downloading attachment:", err);
+      throw err;
+    }
   }
-}
 
 };
 

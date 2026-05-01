@@ -1,27 +1,21 @@
 import { useDraggable } from "@dnd-kit/core";
 import UserAvatar from "../ui/UserAvatar";
+import {
+  ISSUE_TYPE_ICON,
+  ISSUE_PRIORITY_COLOR,
+} from "../constants/issueMeta";
 
 export default function SprintBoardIssueCard({ issue, onClick }) {
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({
-    id: issue.id
-  });
+  const { attributes, listeners, setNodeRef, transform } =
+    useDraggable({
+      id: issue.id,
+    });
 
   const style = transform
-    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
+    ? {
+        transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
+      }
     : undefined;
-
-  const priorityColor = {
-    LOW: "text-green-600",
-    MEDIUM: "text-yellow-600",
-    HIGH: "text-red-600"
-  };
-
-  const typeIcon = {
-    TASK: "📘",
-    BUG: "🐞",
-    STORY: "🟪",
-    FEATURE: "✨"
-  };
 
   return (
     <div
@@ -39,8 +33,10 @@ export default function SprintBoardIssueCard({ issue, onClick }) {
       </div>
 
       {/* Content */}
-      <div onClick={() => onClick(issue)} className="space-y-1 cursor-pointer">
-
+      <div
+        onClick={() => onClick?.({ id: issue.id })} // 🔥 FIXED
+        className="space-y-1 cursor-pointer"
+      >
         {/* Title */}
         <p className="text-sm font-medium text-gray-800 line-clamp-2">
           {issue.title}
@@ -53,18 +49,27 @@ export default function SprintBoardIssueCard({ issue, onClick }) {
 
         {/* Footer */}
         <div className="flex items-center justify-between mt-2">
-
           {/* Left */}
           <div className="flex items-center gap-2 text-xs">
-            <span>{typeIcon[issue.type] || "📄"}</span>
-            <span className={priorityColor[issue.priority]}>
+            <span>
+              {ISSUE_TYPE_ICON[issue.type] || "📄"}
+            </span>
+
+            <span
+              className={
+                ISSUE_PRIORITY_COLOR[issue.priority]
+              }
+            >
               {issue.priority}
             </span>
           </div>
 
           {/* Right */}
-          <UserAvatar user={issue.assignee} size={22} showName={false} />
-
+          <UserAvatar
+            user={issue.assignee}
+            size={22}
+            showName={false}
+          />
         </div>
       </div>
     </div>

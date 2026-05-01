@@ -1,26 +1,4 @@
-import axios from "axios";
-
-// Axios instance (same pattern as IssueService)
-const api = axios.create({
-  baseURL: "http://localhost:8585",
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
-// Attach JWT automatically
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("token");
-
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+import api from "../services/Api";
 
 class ActivityService {
 
@@ -39,7 +17,7 @@ class ActivityService {
     }
   }
 
-  // ================= OPTIONAL: LIMIT RESULTS =================
+  // ================= GET RECENT ACTIVITY =================
   static async getRecentActivity(workspaceId, limit = 10) {
     try {
       const response = await api.get(

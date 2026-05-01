@@ -1,30 +1,8 @@
-import axios from "axios";
-
-// Axios instance
-const api = axios.create({
-  baseURL: "http://localhost:8585",
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
-// Attach JWT automatically
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("token");
-
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+import api from "../services/Api";
 
 class SprintService {
 
-  // ✅ Create Sprint
+  // ================= CREATE SPRINT =================
   static async createSprint(workspaceId, sprintData) {
     try {
       const response = await api.post(
@@ -34,11 +12,11 @@ class SprintService {
       return response.data;
     } catch (error) {
       console.error("Create sprint error:", error);
-      throw error.response ? error.response.data : error;
+      throw error.response?.data || error;
     }
   }
 
-  // ✅ Get All Sprints
+  // ================= GET ALL SPRINTS =================
   static async getSprints(workspaceId) {
     try {
       const response = await api.get(
@@ -47,11 +25,11 @@ class SprintService {
       return response.data;
     } catch (error) {
       console.error("Get sprints error:", error);
-      throw error.response ? error.response.data : error;
+      throw error.response?.data || error;
     }
   }
 
-  // ✅ Get Active Sprint
+  // ================= GET ACTIVE SPRINT =================
   static async getActiveSprint(workspaceId) {
     try {
       const response = await api.get(
@@ -60,11 +38,11 @@ class SprintService {
       return response.data;
     } catch (error) {
       console.error("Get active sprint error:", error);
-      throw error.response ? error.response.data : error;
+      throw error.response?.data || error;
     }
   }
 
-  // ✅ Start Sprint
+  // ================= START SPRINT =================
   static async startSprint(workspaceId, sprintId) {
     try {
       const response = await api.patch(
@@ -73,11 +51,11 @@ class SprintService {
       return response.data;
     } catch (error) {
       console.error("Start sprint error:", error);
-      throw error.response ? error.response.data : error;
+      throw error.response?.data || error;
     }
   }
 
-  // ✅ Complete Sprint
+  // ================= COMPLETE SPRINT =================
   static async completeSprint(workspaceId, sprintId) {
     try {
       const response = await api.patch(
@@ -86,11 +64,25 @@ class SprintService {
       return response.data;
     } catch (error) {
       console.error("Complete sprint error:", error);
-      throw error.response ? error.response.data : error;
+      throw error.response?.data || error;
     }
   }
 
-  // ✅ Delete Sprint
+  // ================= UPDATE SPRINT =================
+  static async updateSprint(workspaceId, sprintId, updatedSprint) {
+    try {
+      const response = await api.patch(
+        `/workspace/${workspaceId}/sprints/${sprintId}`,
+        updatedSprint
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Update sprint error:", error);
+      throw error.response?.data || error;
+    }
+  }
+
+  // ================= DELETE SPRINT =================
   static async deleteSprint(workspaceId, sprintId) {
     try {
       await api.delete(
@@ -98,23 +90,10 @@ class SprintService {
       );
     } catch (error) {
       console.error("Delete sprint error:", error);
-      throw error.response ? error.response.data : error;
+      throw error.response?.data || error;
     }
   }
 
-    // ✅ Edit Sprint
-  static async updateSprint(workspaceId, sprintId, updatedSprint) {
-    try {
-       const response = await api.patch(
-        `/workspace/${workspaceId}/sprints/${sprintId}`,
-        updatedSprint
-      );
-      return response.data;
-    } catch (error) {
-      console.error("Delete sprint error:", error);
-      throw error.response ? error.response.data : error;
-    }
-  }
 }
 
 export default SprintService;

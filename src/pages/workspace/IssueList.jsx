@@ -1,25 +1,33 @@
 import { useState, useMemo } from "react";
 import useWorkspaceIssues from "../../hooks/useWorkspaceIssues";
+import useIssueFilters from "../../hooks/useIssueFilters";
+import FilterBar from "../../components/filters/FilterBar";
 
 export default function IssueList({ workspaceId }) {
   const {
-    issues,
+    allIssues,
     loading,
     error,
     updateIssue,
     deleteIssue,
-    createIssue, // optional for future use
   } = useWorkspaceIssues(workspaceId);
 
-  const [filter, setFilter] = useState("ALL");
   const [sortBy, setSortBy] = useState("id");
   const [selectedId, setSelectedId] = useState(null);
 
-  // ================= Filter =================
-  const filteredIssues = useMemo(() => {
-    if (filter === "ALL") return issues;
-    return issues.filter((i) => i.status === filter);
-  }, [issues, filter]);
+  // ================= Filters Hook =================
+  const { filters, setFilters, filteredIssues } = useIssueFilters(allIssues);
+
+  // ================= Extract Epics =================
+  const epics = useMemo(() => {
+    return Array.from(
+      new Map(
+        (allIssues || [])
+          .filter((i) => i.epic)
+          .map((i) => [i.epic.id, i.epic])
+      ).values()
+    );
+  }, [allIssues]);
 
   // ================= Sort =================
   const sortedIssues = useMemo(() => {
@@ -38,34 +46,26 @@ export default function IssueList({ workspaceId }) {
   return (
     <div className="bg-white rounded-lg shadow">
 
-      {/* 🔍 Controls */}
-      <div className="flex justify-between items-center p-4 border-b">
-        <div className="flex gap-2">
-          {/* Filter */}
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            className="border rounded px-2 py-1 text-sm"
-          >
-            <option value="ALL">All</option>
-            <option value="TODO">To Do</option>
-            <option value="IN_PROGRESS">In Progress</option>
-            <option value="IN_REVIEW">In Review</option>
-            <option value="DONE">Done</option>
-          </select>
+      {/* 🔍 Filter Bar */}
+      <FilterBar
+        filters={filters}
+        setFilters={setFilters}
+        users={[]} // pass users if available
+        epics={epics}
+      />
 
-          {/* Sort */}
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="border rounded px-2 py-1 text-sm"
-          >
-            <option value="id">Key</option>
-            <option value="title">Summary</option>
-            <option value="status">Status</option>
-            <option value="priority">Priority</option>
-          </select>
-        </div>
+      {/* 🔽 Sort Controls */}
+      <div className="flex justify-end items-center p-4 border-b">
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          className="border rounded px-2 py-1 text-sm"
+        >
+          <option value="id">Key</option>
+          <option value="title">Summary</option>
+          <option value="status">Status</option>
+          <option value="priority">Priority</option>
+        </select>
       </div>
 
       {/* 📋 Table */}
@@ -80,6 +80,7 @@ export default function IssueList({ workspaceId }) {
               <th className="p-2">Status</th>
               <th className="p-2">Assignee</th>
               <th className="p-2">Priority</th>
+              <th className="p-2">Epic</th>
               <th className="p-2">Due Date</th>
               <th className="p-2"></th>
             </tr>
@@ -89,7 +90,7 @@ export default function IssueList({ workspaceId }) {
           <tbody>
             {sortedIssues.length === 0 ? (
               <tr>
-                <td colSpan="7" className="p-4 text-center text-gray-500">
+                <td colSpan="8" className="p-4 text-center text-gray-500">
                   No issues found
                 </td>
               </tr>
@@ -104,7 +105,10 @@ export default function IssueList({ workspaceId }) {
                       : "hover:bg-gray-50"
                   }`}
                 >
+                  {/* Key */}
                   <td className="p-2 font-medium">{issue.issueKey}</td>
+
+                  {/* Title */}
                   <td className="p-2">{issue.title}</td>
 
                   {/* Status */}
@@ -125,7 +129,9 @@ export default function IssueList({ workspaceId }) {
                   </td>
 
                   {/* Assignee */}
-                  <td className="p-2">{issue.assignee ? issue.assignee.name : "-"}</td>
+                  <td className="p-2">
+                    {issue.assignee ? issue.assignee.name : "-"}
+                  </td>
 
                   {/* Priority */}
                   <td className="p-2">
@@ -141,6 +147,17 @@ export default function IssueList({ workspaceId }) {
                       <option value="MEDIUM">Medium</option>
                       <option value="HIGH">High</option>
                     </select>
+                  </td>
+
+                  {/* Epic */}
+                  <td className="p-2">
+                    {issue.epic ? (
+                      <span className="px-2 py-0.5 rounded text-xs bg-gray-200">
+                        {issue.epic.name}
+                      </span>
+                    ) : (
+                      "-"
+                    )}
                   </td>
 
                   {/* Due Date */}

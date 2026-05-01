@@ -1,113 +1,25 @@
-import axios from "axios";
+import api from "../services/Api";
 
-// ================= AXIOS INSTANCE =================
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:8585",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  timeout: 10000,
-});
-
-// ================= TOKEN HANDLER =================
-const getToken = () => localStorage.getItem("token");
-
-// ================= ERROR HANDLER =================
 const handleError = (error, message) => {
   console.error(message, error);
   throw error.response?.data || error;
 };
 
-// ================= REQUEST INTERCEPTOR =================
-api.interceptors.request.use(
-  (config) => {
-    const token = getToken();
-
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// ================= RESPONSE INTERCEPTOR =================
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      console.warn("Unauthorized - consider redirecting to login");
-    }
-    return Promise.reject(error);
-  }
-);
-
-// ================= ISSUE SERVICE =================
 class IssueService {
 
-  // ================= CREATE ISSUE =================
   static async createIssue(workspaceId, issueData) {
     try {
-      const response = await api.post(
+      const res = await api.post(
         `/workspace/${workspaceId}/issues`,
         issueData
       );
-      return response.data;
+      return res.data;
     } catch (error) {
       handleError(error, "Create issue error:");
     }
   }
 
-  // ================= BACKLOG =================
-  static async getBacklogIssues(workspaceId) {
-    try {
-      const response = await api.get(
-        `/workspace/${workspaceId}/issues/backlog`
-      );
-      return response.data;
-    } catch (error) {
-      handleError(error, "Get backlog error:");
-    }
-  }
-
-  // ================= ALL ISSUES =================
-  static async getAllIssuesOfWorkspace(workspaceId) {
-    try {
-      const response = await api.get(
-        `/workspace/${workspaceId}/issues`
-      );
-      return response.data;
-    } catch (error) {
-      handleError(error, "Get all issues error:");
-    }
-  }
-
-  // ================= SPRINT ISSUES =================
-  static async getIssuesBySprint(workspaceId, sprintId) {
-    try {
-      const response = await api.get(
-        `/workspace/${workspaceId}/issues/sprint/${sprintId}`
-      );
-      return response.data;
-    } catch (error) {
-      handleError(error, "Get sprint issues error:");
-    }
-  }
-
-  // ================= SINGLE ISSUE =================
-  static async getIssueById(workspaceId, issueId) {
-    try {
-      const response = await api.get(
-        `/workspace/${workspaceId}/issues/${issueId}`
-      );
-      return response.data;
-    } catch (error) {
-      handleError(error, "Get issue error:");
-    }
-  }
-
-  // ================= MOVE ISSUE =================
+   // ================= MOVE ISSUE =================
   static async moveIssue(workspaceId, issueId, sprintId) {
     try {
       const response = await api.patch(
@@ -123,73 +35,131 @@ class IssueService {
     }
   }
 
-  // ================= STATUS =================
+  static async getBacklogIssues(workspaceId) {
+    try {
+      const res = await api.get(
+        `/workspace/${workspaceId}/issues/backlog`
+      );
+      return res.data;
+    } catch (error) {
+      handleError(error, "Get backlog error:");
+    }
+  }
+
+  static async getAllIssuesOfWorkspace(workspaceId) {
+    try {
+      const res = await api.get(
+        `/workspace/${workspaceId}/issues`
+      );
+      return res.data;
+    } catch (error) {
+      handleError(error, "Get all issues error:");
+    }
+  }
+
+  static async getIssuesBySprint(workspaceId, sprintId) {
+    try {
+      const res = await api.get(
+        `/workspace/${workspaceId}/issues/sprint/${sprintId}`
+      );
+      return res.data;
+    } catch (error) {
+      handleError(error, "Get sprint issues error:");
+    }
+  }
+
+
+
+
+
+  
+  static async getIssueById(workspaceId, issueId) {
+    try {
+      const res = await api.get(
+        `/workspace/${workspaceId}/issues/${issueId}`
+      );
+      return res.data;
+    } catch (error) {
+      handleError(error, "Get issue error:");
+    }
+  }
+
   static async updateStatus(workspaceId, issueId, status) {
     try {
-      const response = await api.patch(
+      const res = await api.patch(
         `/workspace/${workspaceId}/issues/${issueId}/status`,
         null,
         { params: { status } }
       );
-      return response.data;
+      return res.data;
     } catch (error) {
       handleError(error, "Update status error:");
     }
   }
 
-  // ================= PRIORITY =================
   static async updatePriority(workspaceId, issueId, priority) {
     try {
-      const response = await api.patch(
+      const res = await api.patch(
         `/workspace/${workspaceId}/issues/${issueId}/priority`,
         null,
         { params: { priority } }
       );
-      return response.data;
+      return res.data;
     } catch (error) {
       handleError(error, "Update priority error:");
     }
   }
 
-  // ================= TYPE =================
   static async updateType(workspaceId, issueId, type) {
     try {
-      const response = await api.patch(
+      const res = await api.patch(
         `/workspace/${workspaceId}/issues/${issueId}/type`,
         null,
         { params: { type } }
       );
-      return response.data;
+      return res.data;
     } catch (error) {
       handleError(error, "Update type error:");
     }
   }
 
-  // ================= STORY POINTS =================
   static async updateStoryPoints(workspaceId, issueId, storyPoints) {
     try {
-      const response = await api.patch(
+      const res = await api.patch(
         `/workspace/${workspaceId}/issues/${issueId}/story-points`,
         null,
         { params: { storyPoints } }
       );
-      return response.data;
+      return res.data;
     } catch (error) {
       handleError(error, "Update story points error:");
     }
   }
 
-  // ================= DUE DATE =================
   static async updateDueDate(workspaceId, issueId, dueDate) {
     try {
-      const response = await api.patch(
+      const res = await api.patch(
         `/workspace/${workspaceId}/issues/${issueId}/due-date`,
-        null,
-        { params: { dueDate } }
+        { dueDate }
       );
-      return response.data;
+      return res.data;
     } catch (error) {
       handleError(error, "Update due date error:");
+    }
+  }
+
+   // ================= ASSIGN =================
+  static async assignIssue(workspaceId, issueId, assigneeId) {
+    try {
+      const url = assigneeId
+        ? `/workspace/${workspaceId}/issues/${issueId}/assign/${assigneeId}`
+        : `/workspace/${workspaceId}/issues/${issueId}/unassign`;
+
+      const response = await api.put(url);
+
+      return response.data;
+    } catch (error) {
+      handleError(error, "Assign issue error:");
     }
   }
 
@@ -212,22 +182,8 @@ class IssueService {
     }
   }
 
-  // ================= ASSIGN =================
-  static async assignIssue(workspaceId, issueId, assigneeId) {
-    try {
-      const url = assigneeId
-        ? `/workspace/${workspaceId}/issues/${issueId}/assign/${assigneeId}`
-        : `/workspace/${workspaceId}/issues/${issueId}/unassign`;
-
-      const response = await api.put(url);
-
-      return response.data;
-    } catch (error) {
-      handleError(error, "Assign issue error:");
-    }
-  }
-
-  // ================= SMART UPDATE =================
+  
+// ================= SMART UPDATE =================
   static async updateIssue(workspaceId, issueId, data) {
     try {
       const updates = [];
@@ -294,7 +250,7 @@ class IssueService {
     }
   }
 
-  // ================= DELETE =================
+
   static async deleteIssue(workspaceId, issueId) {
     try {
       await api.delete(
@@ -304,6 +260,30 @@ class IssueService {
       handleError(error, "Delete issue error:");
     }
   }
+
+  static async createSubtask(workspaceId, parentId, subtaskData) {
+  try {
+    const res = await api.post(
+      `/workspace/${workspaceId}/issues/${parentId}/subtasks`,
+      subtaskData
+    );
+    return res.data;
+  } catch (error) {
+    handleError(error, "Create subtask error:");
+  }
+}
+
+static async moveToBacklog(workspaceId, issueId) {
+  try {
+    const res = await api.patch(
+      `/workspace/${workspaceId}/issues/${issueId}/sprint`,
+      { sprintId: null }
+    );
+    return res.data;
+  } catch (error) {
+    handleError(error, "Move to backlog error:");
+  }
+}
 }
 
 export default IssueService;

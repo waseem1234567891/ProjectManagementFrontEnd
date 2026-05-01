@@ -7,6 +7,9 @@ import ActiveSprintTab from "./ActiveSprintTab";
 import IssueList from "./IssueList";
 import { useAuth } from "../../context/AuthContext";
 import TimelineTab from "./TimelineTab";
+import CalendarTab from "./CalendarTab";
+import Breadcrumbs from "../../components/navigation/Breadcrumbs";
+import { useNavigate } from "react-router-dom";
 
 
 
@@ -14,7 +17,7 @@ export default function WorkspacePage({
   workspace,
   onInvite,
 }) {
-  
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("Summary");
   const { members } = useWorkspaceMembers(workspace?.id);
   const { user } = useAuth();
@@ -34,9 +37,26 @@ export default function WorkspacePage({
     "List",
     "Forms",
   ];
+  const breadcrumbItems = [
+  {
+    label: "Dashboard",
+    onClick: () => navigate("/dashboard"),
+  },
+  {
+    label: workspace.name,
+    onClick: () => navigate(`/workspace/${workspace.id}`),
+  },
+  {
+    label: activeTab,
+  },
+];
 
   return (
     <div>
+       {/* 🔥 BREADCRUMBS */}
+    <div className="mb-2">
+      <Breadcrumbs items={breadcrumbItems} />
+    </div>
 
       {/* Workspace Header */}
       <WorkspaceHeader
@@ -91,7 +111,7 @@ export default function WorkspacePage({
         )}
 
         {activeTab === "Calendar" && (
-          <p>Calendar content here...</p>
+        <CalendarTab workspaceId={workspace.id} />
         )}
 
         {activeTab === "Report" && (

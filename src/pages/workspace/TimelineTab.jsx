@@ -1,5 +1,9 @@
 import { useState, useMemo } from "react";
 import useWorkspaceIssues from "../../hooks/useWorkspaceIssues";
+import useWorkspaceMembers from "../../hooks/useWorkspaceMembers";
+
+import useIssueFilters from "../../hooks/useIssueFilters";
+import FilterBar from "../../components/filters/FilterBar";
 
 // 🎨 Status colors
 const STATUS_COLOR = {
@@ -10,52 +14,37 @@ const STATUS_COLOR = {
 };
 
 export default function TimelineTab({ workspaceId }) {
-  const { issues, loading, error } = useWorkspaceIssues(workspaceId);
+  const { allIssues, loading, error } = useWorkspaceIssues(workspaceId);
+  const {members}=useWorkspaceMembers(workspaceId)
 
   // ================= Filters =================
-  const [filterEpic, setFilterEpic] = useState("ALL");
-  const [filterType, setFilterType] = useState("ALL");
-  const [filterStatus, setFilterStatus] = useState("ALL");
-  const [filterAssignee, setFilterAssignee] = useState("ALL");
+  const { filters, setFilters, filteredIssues } = useIssueFilters(allIssues);
 
   // ================= Extract filter options =================
   const epics = useMemo(() => {
-    const set = new Set();
-    issues.forEach((i) => i.epic?.name && set.add(i.epic.name));
-    return Array.from(set);
-  }, [issues]);
+  return Array.from(
+    new Map(
+      (allIssues || [])
+        .filter((i) => i.epic)
+        .map((i) => [i.epic.id, i.epic])
+    ).values()
+  );
+}, [allIssues]);
 
   const types = useMemo(() => {
-    return Array.from(new Set(issues.map((i) => i.type)));
-  }, [issues]);
+    return Array.from(new Set(allIssues.map((i) => i.type)));
+  }, [allIssues]);
 
   const statuses = ["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"];
 
   const assignees = useMemo(() => {
     const set = new Set();
-    issues.forEach((i) => i.assignee?.name && set.add(i.assignee.name));
+    allIssues.forEach((i) => i.assignee?.name && set.add(i.assignee.name));
     return Array.from(set);
-  }, [issues]);
+  }, [allIssues]);
 
-  // ================= Apply Filters =================
-  const filteredIssues = useMemo(() => {
-    return issues.filter((issue) => {
-      const matchEpic =
-        filterEpic === "ALL" || issue.epic?.name === filterEpic;
-
-      const matchType =
-        filterType === "ALL" || issue.type === filterType;
-
-      const matchStatus =
-        filterStatus === "ALL" || issue.status === filterStatus;
-
-      const matchAssignee =
-        filterAssignee === "ALL" ||
-        issue.assignee?.name === filterAssignee;
-
-      return matchEpic && matchType && matchStatus && matchAssignee;
-    });
-  }, [issues, filterEpic, filterType, filterStatus, filterAssignee]);
+  
+  
 
   // ================= Timeline Range =================
   const { startDate, endDate } = useMemo(() => {
@@ -116,53 +105,12 @@ export default function TimelineTab({ workspaceId }) {
     <div className="bg-white rounded-lg shadow p-4">
 
       {/* ================= Filters ================= */}
-      <div className="flex flex-wrap gap-2 mb-4">
-
-        <select
-          value={filterEpic}
-          onChange={(e) => setFilterEpic(e.target.value)}
-          className="border px-2 py-1 rounded text-sm"
-        >
-          <option value="ALL">All Epics</option>
-          {epics.map((e) => (
-            <option key={e} value={e}>{e}</option>
-          ))}
-        </select>
-
-        <select
-          value={filterType}
-          onChange={(e) => setFilterType(e.target.value)}
-          className="border px-2 py-1 rounded text-sm"
-        >
-          <option value="ALL">All Types</option>
-          {types.map((t) => (
-            <option key={t} value={t}>{t}</option>
-          ))}
-        </select>
-
-        <select
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-          className="border px-2 py-1 rounded text-sm"
-        >
-          <option value="ALL">All Status</option>
-          {statuses.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-
-        <select
-          value={filterAssignee}
-          onChange={(e) => setFilterAssignee(e.target.value)}
-          className="border px-2 py-1 rounded text-sm"
-        >
-          <option value="ALL">All Assignees</option>
-          {assignees.map((a) => (
-            <option key={a} value={a}>{a}</option>
-          ))}
-        </select>
-
-      </div>
+      <FilterBar
+       filters={filters}
+       setFilters={setFilters}
+       users={members}
+       epics={epics}
+      />
 
       {/* ================= Timeline ================= */}
       <div className="overflow-x-auto">
