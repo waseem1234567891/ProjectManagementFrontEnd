@@ -1,10 +1,16 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import IssueService from "../services/IssueService";
 
-export default function useWorkspaceIssues(workspaceId) {
+export default function useWorkspaceIssues(workspaceId,page = null,
+  size = null,
+  sortBy = "createdAt") {
   const [allIssues, setAllIssues] = useState([]);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  const isPaginationEnabled = page !== null && size !== null;
 
   // ================= FETCH =================
   const fetchIssues = useCallback(async () => {
@@ -12,8 +18,20 @@ export default function useWorkspaceIssues(workspaceId) {
 
     try {
       setLoading(true);
-      const data = await IssueService.getAllIssuesOfWorkspace(workspaceId);
-      setAllIssues((data || []).filter(i => i && i.id));
+      const data = isPaginationEnabled
+        ? await IssueService.getAllIssuesOfWorkspaceUsingPagination(
+            workspaceId,
+            page,
+            size,
+            sortBy
+          )
+        : await IssueService.getAllIssuesOfWorkspace(workspaceId);
+
+      const issues = isPaginationEnabled ? data?.content : data;
+
+      setAllIssues((issues || []).filter((i) => i && i.id));
+      setTotalPages(data?.totalPages || 0);
+      setTotalElements(data?.totalElements || 0);
       setError(null);
     } catch (err) {
       console.error("Fetch issues error:", err);
@@ -21,7 +39,7 @@ export default function useWorkspaceIssues(workspaceId) {
     } finally {
       setLoading(false);
     }
-  }, [workspaceId]);
+  }, [workspaceId, page, size, sortBy, isPaginationEnabled]);
 
   useEffect(() => {
     fetchIssues();
@@ -91,8 +109,10 @@ const moveToBacklog = async (issueId) => {
     fetchIssues(); // rollback
   }
 };
-  return {
+ return {
     allIssues,
+    totalPages,
+    totalElements,
     loading,
     error,
     fetchIssues,

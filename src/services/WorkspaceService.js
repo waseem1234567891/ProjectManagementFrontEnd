@@ -110,6 +110,20 @@ class WorkspaceService {
       throw error.response?.data || error;
     }
   }
+
+
+    // ================= GET WORKSPACE REPORT =================
+  static async getWorkspaceReport(workspaceId) {
+    try {
+      const response = await api.get(
+        `/reports/workspace/${workspaceId}`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Failed to fetch workspace report:", error);
+      throw error.response?.data || error;
+    }
+  }
 }
 
 export default WorkspaceService;
