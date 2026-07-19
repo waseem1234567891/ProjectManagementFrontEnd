@@ -5,26 +5,27 @@ import SummaryTab from "./SummaryTab";
 import BacklogTab from "./BacklogTab";
 import ActiveSprintTab from "./ActiveSprintTab";
 import IssueList from "./IssueList";
+import SettingsTab from "./SettingsTab";
 import { useAuth } from "../../context/AuthContext";
 import TimelineTab from "./TimelineTab";
 import CalendarTab from "./CalendarTab";
-import Breadcrumbs from "../../components/navigation/Breadcrumbs";
-import { useNavigate } from "react-router-dom";
-
-
+import ReportTab from "./ReportTab";
 
 export default function WorkspacePage({
   workspace,
   onInvite,
 }) {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("Summary");
   const { members } = useWorkspaceMembers(workspace?.id);
   const { user } = useAuth();
+
   const currentMember = members?.find(
-  (m) => m.userId === user.userId
-   );
-   const isAdmin = currentMember?.role === "ADMIN";
+    (m) => m.userId === user.userId
+  );
+
+  const isAdmin = currentMember?.role === "ADMIN";
+  
+
   if (!workspace) return <p>Loading workspace...</p>;
 
   const tabs = [
@@ -36,28 +37,27 @@ export default function WorkspacePage({
     "Report",
     "List",
     "Forms",
+    "Settings",
   ];
-  const breadcrumbItems = [
-  {
-    label: "Dashboard",
-    onClick: () => navigate("/dashboard"),
-  },
-  {
-    label: workspace.name,
-    onClick: () => navigate(`/workspace/${workspace.id}`),
-  },
-  {
-    label: activeTab,
-  },
-];
+
+  const handleRemoveMember = (member) => {
+  console.log("remove", member);
+};
+
+const handleChangeRole = (member, role) => {
+  console.log("change role", member, role);
+};
+
+const handleDeleteWorkspace = () => {
+  console.log("delete workspace");
+};
+
+const handleUpdateWorkspace = (data) => {
+  console.log("update workspace", data);
+};
 
   return (
     <div>
-       {/* 🔥 BREADCRUMBS */}
-    <div className="mb-2">
-      <Breadcrumbs items={breadcrumbItems} />
-    </div>
-
       {/* Workspace Header */}
       <WorkspaceHeader
         workspace={workspace}
@@ -88,7 +88,6 @@ export default function WorkspacePage({
 
       {/* Tab Content */}
       <div className="mt-4">
-
         {activeTab === "Summary" && (
           <SummaryTab workspace={workspace} />
         )}
@@ -111,21 +110,30 @@ export default function WorkspacePage({
         )}
 
         {activeTab === "Calendar" && (
-        <CalendarTab workspaceId={workspace.id} />
+          <CalendarTab workspaceId={workspace.id} />
         )}
 
         {activeTab === "Report" && (
-          <p>Report content here...</p>
+          <ReportTab workspaceId={workspace.id} />
         )}
 
         {activeTab === "List" && (
-        <IssueList workspaceId={workspace.id} />
-         )}
+          <IssueList workspaceId={workspace.id} />
+        )}
 
         {activeTab === "Forms" && (
           <p>Forms content here...</p>
         )}
-
+        {activeTab === "Settings" && (
+        <SettingsTab
+          workspace={workspace}
+          members={members}
+          onRemoveMember={handleRemoveMember}
+          onChangeRole={handleChangeRole}
+          onDeleteWorkspace={() => console.log("delete")}
+          onUpdateWorkspace={(data) => console.log(data)}
+        />
+         )}
       </div>
     </div>
   );

@@ -284,6 +284,30 @@ static async moveToBacklog(workspaceId, issueId) {
     handleError(error, "Move to backlog error:");
   }
 }
+
+static async getAllIssuesOfWorkspaceUsingPagination(
+  workspaceId,
+  page = 0,
+  size = 10,
+  sortBy = "createdAt"
+) {
+  try {
+    const res = await api.get(
+      `/workspace/${workspaceId}/issues/pagination`,
+      {
+        params: {
+          page,
+          size,
+          sortBy,
+        },
+      }
+    );
+
+    return res.data;
+  } catch (error) {
+    handleError(error, "Get paginated issues error:");
+  }
+}
 }
 
 export default IssueService;

@@ -1,15 +1,12 @@
 import { useState } from "react";
-import NotificationBell from"../components/notification/NotificationBell.jsx";
+import NotificationBell from "../components/notification/NotificationBell.jsx";
 import IssueDetailsModal from "../components/models/IssueDetailsModal.jsx";
-import useWorkspaces  from "../hooks/useWorkspaces.js";
+import useWorkspaces from "../hooks/useWorkspaces.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import Breadcrumbs from "../components/navigation/Breadcrumbs.jsx";
-import { useNavigate } from "react-router-dom";
 
 import WorkspaceSidebar from "../components/WorkspaceSidebar";
 import CreateWorkspaceModal from "../components/models/CreateWorkspaceModal";
 import InviteMemberModal from "../components/models/InviteMemberModal";
-
 
 import WorkspacePage from "../pages/workspace/WorkspacePage";
 
@@ -22,32 +19,15 @@ export default function Dashboard() {
   } = useWorkspaces();
 
   const { user } = useAuth();
-  const navigate = useNavigate();
+
   const [open, setOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
 
   // 🔥 GLOBAL ISSUE MODAL (for notifications)
   const [selectedIssue, setSelectedIssue] = useState(null);
 
-  const breadcrumbItems = [
-  {
-    label: "Dashboard",
-    onClick: () => navigate("/dashboard"),
-  },
-  ...(selectedWorkspace
-    ? [
-        {
-          label: selectedWorkspace.name,
-          onClick: () =>
-            navigate(`/workspace/${selectedWorkspace.id}`),
-        },
-      ]
-    : []),
-];
-
   return (
     <div className="flex h-screen">
-
       {/* SIDEBAR */}
       <WorkspaceSidebar
         workspaces={workspaces}
@@ -61,22 +41,16 @@ export default function Dashboard() {
       <main className="flex-1 flex flex-col bg-gray-50 overflow-hidden">
 
         {/* 🔥 TOP BAR */}
-        <div className="flex justify-between items-center p-4 border-b bg-white">
-          <Breadcrumbs items={breadcrumbItems} />
-
-          {/* 🔔 NOTIFICATION BELL */}
+        <div className="flex justify-end items-center p-4 border-b bg-white">
           {user && (
             <NotificationBell
-              onOpenIssue={(issue) =>
-                setSelectedIssue(issue)
-              }
+              onOpenIssue={(issue) => setSelectedIssue(issue)}
             />
           )}
         </div>
 
         {/* CONTENT */}
         <div className="flex-1 overflow-y-auto p-6">
-
           {loading && <p>Loading workspaces...</p>}
 
           {!loading && selectedWorkspace && (
@@ -97,7 +71,6 @@ export default function Dashboard() {
       </main>
 
       {/* MODALS */}
-
       {open && (
         <CreateWorkspaceModal
           onClose={() => setOpen(false)}
